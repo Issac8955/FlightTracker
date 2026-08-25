@@ -1,0 +1,10 @@
+"use client";
+
+import { useState } from "react";
+
+export type ManagedAlert = { id: string; airline: string; route: string; minimum: number | null; maximum: number | null; active: boolean; notified: boolean };
+export function ManageAlerts({ token, email, alerts }: { token: string; email: string; alerts: ManagedAlert[] }) {
+  const [items, setItems] = useState(alerts); const [message, setMessage] = useState("");
+  async function update(id: string, action: "toggle" | "delete") { const response = await fetch(`/api/alerts/${id}?token=${encodeURIComponent(token)}`, { method: action === "delete" ? "DELETE" : "PATCH" }); const body = await response.json(); if (!response.ok) { setMessage(body.error ?? "Unable to update alert."); return; } setItems((current) => action === "delete" ? current.filter((alert) => alert.id !== id) : current.map((alert) => alert.id === id ? { ...alert, active: !alert.active } : alert)); setMessage(action === "delete" ? "Alert deleted." : "Alert updated."); }
+  return <main className="shell"><section className="hero"><p className="eyebrow">Alert management</p><h1>Your flight alerts</h1><p className="lead">Verified email: {email}</p></section>{message && <p className="notice">{message}</p>}<section className="results">{items.length === 0 ? <p className="panel empty">You have no active alerts.</p> : items.map((alert) => <article className="card" key={alert.id}><div className="flight-row"><div><div className="route">{alert.route}</div><div className="detail">{alert.airline}</div></div><div className="price">{alert.minimum ? `$${alert.minimum.toLocaleString()}–` : "Up to "}${alert.maximum ? `$${alert.maximum.toLocaleString()} HKD` : "any price"}</div></div><div className="flight-row"><span className="detail">{alert.notified ? "Price alert sent" : alert.active ? "Monitoring daily" : "Paused"}</span><div><button className="secondary" onClick={() => update(alert.id, "toggle")}>{alert.active ? "Pause" : "Resume"}</button> <button className="secondary" onClick={() => update(alert.id, "delete")}>Delete</button></div></div></article>)}</section></main>;
+}
